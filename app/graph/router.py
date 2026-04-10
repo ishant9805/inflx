@@ -3,9 +3,13 @@ from app.graph.state import AgentState
 
 def route(state: AgentState) -> str:
     if state["stage"] == "collecting":
-        return "lead_collection"
-    if state["intent"] == "inquiry":
-        return "rag_node"
-    if state["intent"] == "greeting":
-        return "small_talk"
-    return "rag_node"
+        next_node = "lead_collection"
+    elif state["intent"] == "inquiry":
+        next_node = "rag_node"
+    elif state["intent"] == "greeting":
+        next_node = "small_talk"
+    else:
+        next_node = "rag_node"
+
+    print(f"[INFO] Intent: {state['intent']} → routing to {next_node}")
+    return next_node
