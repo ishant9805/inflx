@@ -1,9 +1,10 @@
 import os
 import uuid
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.graph.builder import build_graph
@@ -11,7 +12,8 @@ from app.graph.state import AgentState
 from app.services import llm, retriever
 
 app = FastAPI()
-app.mount("/static", StaticFiles(directory="static"), name="static")
+
+_HTML_PATH = Path(__file__).parent.parent / "static" / "index.html"
 
 _graph = build_graph()
 _sessions: dict[str, AgentState] = {}
@@ -40,8 +42,7 @@ class ApiKeyRequest(BaseModel):
 
 @app.get("/", response_class=HTMLResponse)
 async def index():
-    with open("static/index.html", encoding="utf-8") as f:
-        return f.read()
+    return _HTML_PATH.read_text(encoding="utf-8")
 
 
 @app.post("/chat")
