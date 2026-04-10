@@ -18,9 +18,6 @@ ENV/
 # Environment variables
 .env
 
-# Vector store / data
-data/
-
 # IDE
 .vscode/
 .idea/
