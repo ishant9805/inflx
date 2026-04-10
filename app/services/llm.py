@@ -18,7 +18,7 @@ def reset_client():
 
 def generate_response(prompt: str) -> str:
     response = _get_client().models.generate_content(
-        model="gemini-flash-latest",
+        model="gemini-2.5-flash",
         contents=prompt,
     )
     return response.text

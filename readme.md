@@ -1,6 +1,8 @@
 # AutoStream AI Agent
 
-An AI-powered sales and support agent for AutoStream, built with LangGraph and Gemini.
+A stateful, RAG-powered conversational agent that converts user intent into qualified leads by combining intent detection, knowledge retrieval, and controlled tool execution.
+
+Built using LangGraph and Gemini to simulate a real-world AI sales workflow.
 
 ---
 
@@ -79,10 +81,23 @@ python main.py
 
 ## Architecture
 
+## LLM Usage Design
+
+* LLM is used strictly for:
+
+  * Intent classification
+  * Entity extraction
+  * Response generation
+
+* All control logic (routing, state transitions, tool execution) is handled deterministically in code
+
+* Prompts are constrained to produce structured outputs, reducing ambiguity and improving reliability
+
+
 ### Why LangGraph?
 
 LangGraph was chosen over AutoGen because this agent has a **clearly defined, linear-with-branching flow** rather than a multi-agent conversation loop. LangGraph models the agent as a directed graph where each node is a pure function that receives and returns state — making it easy to reason about, test, and extend. AutoGen is better suited for scenarios where multiple autonomous agents negotiate with each other; here, there is one agent with deterministic routing logic.
-
+A lightweight FAISS vector store is used for fast local retrieval given the small, static knowledge base.
 ### State Management
 
 State is a typed dictionary (`AgentState`) that travels through the graph unchanged except by explicit node updates. Each node receives the full state and returns a partial or full update — no hidden side effects. The graph is stateless at the framework level; conversational memory is maintained in the FastAPI server layer by storing the latest `AgentState` per `session_id` in an in-memory dictionary, carried across turns by returning the session ID to the client.
@@ -105,6 +120,14 @@ state_updater     →  sets stage = "collecting" if high_intent
   └── intent == "greeting"   →  small_talk        →  friendly response
 ```
 
+## Robustness Considerations
+
+* Handles partial user inputs (e.g., name + platform in one message)
+* Validates user inputs such as email before proceeding
+* Prevents mixing of plan details in RAG responses
+* Ensures consistent behavior across multi-turn conversations
+
+
 ---
 
 ## WhatsApp Deployment via Webhooks
@@ -123,6 +146,33 @@ To deploy this agent on WhatsApp using the **WhatsApp Business Cloud API** (Meta
 
 6. **Reply via the API** — call the WhatsApp Cloud API (`POST /messages`) with your access token to send the agent's response back to the user.
 
-6. **Host publicly** — deploy on a cloud provider (Railway, Render, AWS) with HTTPS, as Meta requires a valid SSL endpoint.
+7. **Host publicly** — deploy on a cloud provider (Railway, Render, AWS) with HTTPS, as Meta requires a valid SSL endpoint.
 
-This requires no changes to the core graph logic — only a new FastAPI route that translates between WhatsApp's webhook format and the existing `AgentState` interface.
+This requires no changes to the core graph logic — only a new FastAPI route that translates between WhatsApp's webhook format and the existing `AgentState` interface. This design cleanly separates transport (WhatsApp) from core agent logic, enabling reuse across multiple channels.
+
+## Key Capabilities
+
+* **Intent-Aware Conversation Flow**
+
+  * Classifies user intent into greeting, inquiry, and high-intent actions
+  * Dynamically transitions from Q&A to lead capture
+
+* **Retrieval-Augmented Generation (RAG)**
+
+  * Answers product questions using a local knowledge base
+  * Prevents hallucinations by grounding responses in retrieved context
+
+* **Stateful Multi-Turn Interaction**
+
+  * Maintains conversation memory across turns
+  * Supports progressive information collection (name, email, platform)
+
+* **Deterministic Tool Execution**
+
+  * Lead capture is triggered only after all required fields are collected
+  * Ensures no premature or invalid tool calls
+
+* **Domain-Aware Responses**
+
+  * Rejects out-of-scope queries gracefully
+  * Focused strictly on AutoStream-related information
