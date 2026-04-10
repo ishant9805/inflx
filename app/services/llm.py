@@ -1,14 +1,23 @@
 import os
 from google import genai
 
-# genai.configure(api_key=os.environ["GEMINI_API_KEY"])
-cl = genai.Client()
-# _model = genai.GenerativeModel("gemini-1.5-flash")
+_client = None
+
+
+def _get_client():
+    global _client
+    if _client is None:
+        _client = genai.Client()
+    return _client
+
+
+def reset_client():
+    global _client
+    _client = None
 
 
 def generate_response(prompt: str) -> str:
-    # response = _model.generate_content(prompt)
-    response = cl.models.generate_content(
+    response = _get_client().models.generate_content(
         model="gemini-flash-latest",
         contents=prompt,
     )
